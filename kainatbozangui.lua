@@ -1,9 +1,12 @@
 --[[
-    LegitbotStyle UI Engine (Rayfield API uyumlu, kendi kendine yeten)
-    - Rayfield gibi: CreateWindow, CreateTab, CreateSection, CreateToggle,
+    LegitbotStyle UI Engine v2 (Rayfield API uyumlu, kendi kendine yeten)
+    - Pencere kontrolleri: Küçült (—), Büyüt (▢), Kapat (✕)
+    - Kapatınca eski GUI temizliği (Destroy)
+    - Küçültünce küçük bir açma butonu oluşur
+    - Animasyonlar (Tween)
+    - Rayfield API uyumlu: CreateWindow, CreateTab, CreateSection, CreateToggle,
       CreateSlider, CreateDropdown, CreateButton, CreateLabel, CreateParagraph,
       CreateInput, CreateKeybind, CreateColorPicker, Notify, Flags
-    - Tasarım: Koyu panel, üst tab bar, kırmızı vurgu, sağ üst dişli/arama
     - HİÇBİR HİLE FONKSİYONU YOKTUR. Sadece görsel arayüz ve callback değerleri.
 ]]
 
@@ -56,30 +59,27 @@ local function Create(class, props)
 end
 
 local function Corner(parent, radius)
-    local c = Create("UICorner", { CornerRadius = UDim.new(0, radius or 6), Parent = parent })
-    return c
+    return Create("UICorner", { CornerRadius = UDim.new(0, radius or 6), Parent = parent })
 end
 
 local function Stroke(parent, color, thickness, transparency)
-    local s = Create("UIStroke", {
+    return Create("UIStroke", {
         Color = color or Theme.Stroke,
         Thickness = thickness or 1,
         Transparency = transparency or 0,
         ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         Parent = parent
     })
-    return s
 end
 
 local function Padding(parent, all)
-    local p = Create("UIPadding", {
+    return Create("UIPadding", {
         PaddingTop = UDim.new(0, all),
         PaddingBottom = UDim.new(0, all),
         PaddingLeft = UDim.new(0, all),
         PaddingRight = UDim.new(0, all),
         Parent = parent
     })
-    return p
 end
 
 local function Tween(obj, time, props, style)
@@ -97,11 +97,6 @@ local function SafeParent(gui)
     else
         gui.Parent = CoreGui
     end
-end
-
-local function GetMousePos()
-    local m = UserInputService:GetMouseLocation()
-    return Vector2.new(m.X, m.Y)
 end
 
 --==================================================================
@@ -129,7 +124,7 @@ local function EnsureNotifications(parent)
         ZIndex = 50,
         Parent = parent
     })
-    local layout = Create("UIListLayout", {
+    Create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         VerticalAlignment = Enum.VerticalAlignment.Bottom,
         Padding = UDim.new(0, 10),
@@ -154,7 +149,7 @@ function LegitbotUI:Notify(settings)
     Corner(card, 8)
     Stroke(card, Theme.Stroke, 1, 1)
 
-    local accent = Create("Frame", {
+    Create("Frame", {
         Size = UDim2.new(0, 4, 1, 0),
         BackgroundColor3 = Theme.Accent,
         BorderSizePixel = 0,
@@ -189,16 +184,14 @@ function LegitbotUI:Notify(settings)
         Parent = card
     })
 
-    Tween(card, 0.35, { BackgroundTransparency = 0 })
-    Tween(card, 0.35, { Size = UDim2.new(1, 0, 0, 86) })
+    Tween(card, 0.35, { BackgroundTransparency = 0, Size = UDim2.new(1, 0, 0, 86) })
     Stroke(card, Theme.Stroke, 1, 0)
     Tween(title, 0.35, { TextTransparency = 0 })
     Tween(desc, 0.35, { TextTransparency = 0 })
 
     task.delay(duration, function()
         if not card.Parent then return end
-        Tween(card, 0.35, { BackgroundTransparency = 1 })
-        Tween(card, 0.35, { Size = UDim2.new(1, 0, 0, 0) })
+        Tween(card, 0.35, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0) })
         Tween(title, 0.3, { TextTransparency = 1 })
         Tween(desc, 0.3, { TextTransparency = 1 })
         task.wait(0.4)
@@ -214,15 +207,11 @@ local ElementBase = {}
 ElementBase.__index = ElementBase
 
 function ElementBase:SetVisible(v)
-    if self.Root then
-        self.Root.Visible = v
-    end
+    if self.Root then self.Root.Visible = v end
 end
 
 function ElementBase:SetLayoutOrder(n)
-    if self.Root then
-        self.Root.LayoutOrder = n
-    end
+    if self.Root then self.Root.LayoutOrder = n end
 end
 
 --==================================================================
@@ -243,7 +232,7 @@ local function CreateToggle(parent, settings)
     })
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(1, -60, 1, 0),
         BackgroundTransparency = 1,
         Text = settings.Name or "Toggle",
@@ -288,17 +277,13 @@ local function CreateToggle(parent, settings)
     switch.MouseButton1Click:Connect(function()
         self.CurrentValue = not self.CurrentValue
         refresh()
-        if settings.Callback then
-            pcall(settings.Callback, self.CurrentValue)
-        end
-        if self.Flag and LegitbotUI.Flags then
-            LegitbotUI.Flags[self.Flag] = self
-        end
+        if settings.Callback then pcall(settings.Callback, self.CurrentValue) end
+        if self.Flag then LegitbotUI.Flags[self.Flag] = self end
     end)
 
     switch.MouseEnter:Connect(function()
-        Tween(root, 0.15, { BackgroundTransparency = 0 })
         root.BackgroundColor3 = Theme.ElementHover
+        Tween(root, 0.15, { BackgroundTransparency = 0 })
         Corner(root, 6)
     end)
     switch.MouseLeave:Connect(function()
@@ -337,7 +322,7 @@ local function CreateSlider(parent, settings)
     })
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(0.7, 0, 0, 18),
         BackgroundTransparency = 1,
         Text = settings.Name or "Slider",
@@ -444,7 +429,7 @@ local function CreateDropdown(parent, settings)
     })
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(0.6, 0, 1, 0),
         BackgroundTransparency = 1,
         Text = settings.Name or "Dropdown",
@@ -490,7 +475,7 @@ local function CreateDropdown(parent, settings)
     Corner(list, 6)
     Stroke(list, Theme.Stroke, 1, 0)
 
-    local listLayout = Create("UIListLayout", {
+    Create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 2),
         Parent = list
@@ -528,7 +513,7 @@ local function CreateDropdown(parent, settings)
             })
             Corner(ob, 4)
 
-            local ot = Create("TextLabel", {
+            Create("TextLabel", {
                 Size = UDim2.new(1, -8, 1, 0),
                 Position = UDim2.new(0, 8, 0, 0),
                 BackgroundTransparency = 1,
@@ -558,11 +543,7 @@ local function CreateDropdown(parent, settings)
                     table.insert(self.CurrentOption, opt)
                 else
                     local idx = table.find(self.CurrentOption, opt)
-                    if idx then
-                        table.remove(self.CurrentOption, idx)
-                    else
-                        table.insert(self.CurrentOption, opt)
-                    end
+                    if idx then table.remove(self.CurrentOption, idx) else table.insert(self.CurrentOption, opt) end
                 end
                 refreshText()
                 for _, child in ipairs(list:GetChildren()) do
@@ -632,7 +613,7 @@ local function CreateButton(parent, settings)
     Corner(root, 6)
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(1, -16, 1, 0),
         Position = UDim2.new(0, 8, 0, 0),
         BackgroundTransparency = 1,
@@ -643,26 +624,17 @@ local function CreateButton(parent, settings)
         Parent = root
     })
 
-    root.MouseEnter:Connect(function()
-        Tween(root, 0.12, { BackgroundColor3 = Theme.ElementHover })
-    end)
-    root.MouseLeave:Connect(function()
-        Tween(root, 0.12, { BackgroundColor3 = Theme.Element })
-    end)
+    root.MouseEnter:Connect(function() Tween(root, 0.12, { BackgroundColor3 = Theme.ElementHover }) end)
+    root.MouseLeave:Connect(function() Tween(root, 0.12, { BackgroundColor3 = Theme.Element }) end)
 
     root.MouseButton1Click:Connect(function()
         if settings.Callback then
             local ok, err = pcall(settings.Callback)
-            if not ok then
-                warn("[LegitbotUI] Button callback error: " .. tostring(err))
-            end
+            if not ok then warn("[LegitbotUI] Button callback error: " .. tostring(err)) end
         end
     end)
 
-    function self:Set(v)
-        label.Text = v
-    end
-
+    function self:Set(v) root.Title.Text = v end
     return self
 end
 
@@ -673,7 +645,6 @@ end
 local function CreateLabel(parent, text)
     local self = setmetatable({}, ElementBase)
     self.Type = "Label"
-
     local root = Create("TextLabel", {
         Size = UDim2.new(1, -20, 0, 24),
         BackgroundTransparency = 1,
@@ -685,7 +656,6 @@ local function CreateLabel(parent, text)
         Parent = parent
     })
     self.Root = root
-
     function self:Set(v) root.Text = v end
     return self
 end
@@ -738,7 +708,6 @@ local function CreateParagraph(parent, settings)
         title.Text = t.Title or title.Text
         content.Text = t.Content or content.Text
     end
-
     return self
 end
 
@@ -757,7 +726,7 @@ local function CreateInput(parent, settings)
     })
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(0.55, 0, 1, 0),
         BackgroundTransparency = 1,
         Text = settings.Name or "Input",
@@ -811,7 +780,7 @@ local function CreateKeybind(parent, settings)
     })
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(0.6, 0, 1, 0),
         BackgroundTransparency = 1,
         Text = settings.Name or "Keybind",
@@ -843,8 +812,7 @@ local function CreateKeybind(parent, settings)
         btn.Text = "..."
     end)
 
-    local conn
-    conn = UserInputService.InputBegan:Connect(function(input, processed)
+    UserInputService.InputBegan:Connect(function(input, processed)
         if processed then return end
         if listening and input.UserInputType == Enum.UserInputType.Keyboard then
             local keyName = input.KeyCode.Name
@@ -883,7 +851,7 @@ local function CreateColorPicker(parent, settings)
     })
     self.Root = root
 
-    local label = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(0.6, 0, 1, 0),
         BackgroundTransparency = 1,
         Text = settings.Name or "Color",
@@ -950,7 +918,7 @@ function TabClass:CreateSection(name)
         BackgroundTransparency = 1,
         Parent = self.Page
     })
-    local layout = Create("UIListLayout", {
+    Create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 6),
         Parent = self.Page
@@ -969,41 +937,15 @@ function TabClass:CreateSection(name)
     return { Set = function(_, v) title.Text = v end }
 end
 
-function TabClass:CreateToggle(settings)
-    return CreateToggle(self.Page, settings)
-end
-
-function TabClass:CreateSlider(settings)
-    return CreateSlider(self.Page, settings)
-end
-
-function TabClass:CreateDropdown(settings)
-    return CreateDropdown(self.Page, settings)
-end
-
-function TabClass:CreateButton(settings)
-    return CreateButton(self.Page, settings)
-end
-
-function TabClass:CreateLabel(text)
-    return CreateLabel(self.Page, text)
-end
-
-function TabClass:CreateParagraph(settings)
-    return CreateParagraph(self.Page, settings)
-end
-
-function TabClass:CreateInput(settings)
-    return CreateInput(self.Page, settings)
-end
-
-function TabClass:CreateKeybind(settings)
-    return CreateKeybind(self.Page, settings)
-end
-
-function TabClass:CreateColorPicker(settings)
-    return CreateColorPicker(self.Page, settings)
-end
+function TabClass:CreateToggle(settings) return CreateToggle(self.Page, settings) end
+function TabClass:CreateSlider(settings) return CreateSlider(self.Page, settings) end
+function TabClass:CreateDropdown(settings) return CreateDropdown(self.Page, settings) end
+function TabClass:CreateButton(settings) return CreateButton(self.Page, settings) end
+function TabClass:CreateLabel(text) return CreateLabel(self.Page, text) end
+function TabClass:CreateParagraph(settings) return CreateParagraph(self.Page, settings) end
+function TabClass:CreateInput(settings) return CreateInput(self.Page, settings) end
+function TabClass:CreateKeybind(settings) return CreateKeybind(self.Page, settings) end
+function TabClass:CreateColorPicker(settings) return CreateColorPicker(self.Page, settings) end
 
 --==================================================================
 -- WINDOW
@@ -1049,7 +991,7 @@ function WindowClass:CreateTab(name, icon)
         Parent = self.ContentHolder
     })
 
-    local pageLayout = Create("UIListLayout", {
+    Create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         Padding = UDim.new(0, 8),
         Parent = page
@@ -1066,20 +1008,7 @@ function WindowClass:CreateTab(name, icon)
 
     table.insert(self.Tabs, tab)
 
-    tabBtn.MouseButton1Click:Connect(function()
-        self:SelectTab(tab)
-    end)
-
-    tabBtn.MouseEnter:Connect(function()
-        if self.ActiveTab ~= tab then
-            Tween(tabBtn, 0.12, { BackgroundColor3 = Theme.ElementHover })
-        end
-    end)
-    tabBtn.MouseLeave:Connect(function()
-        if self.ActiveTab ~= tab then
-            Tween(tabBtn, 0.12, { BackgroundColor3 = Theme.Element })
-        end
-    end)
+    tabBtn.MouseButton1Click:Connect(function() self:SelectTab(tab) end)
 
     if #self.Tabs == 1 then
         self:SelectTab(tab)
@@ -1090,30 +1019,208 @@ end
 
 function WindowClass:SelectTab(tab)
     if self.ActiveTab == tab then return end
-
     if self.ActiveTab then
         self.ActiveTab.Page.Visible = false
         Tween(self.ActiveTab.Button, 0.15, { BackgroundColor3 = Theme.Element })
         Tween(self.ActiveTab.Title, 0.15, { TextColor3 = Theme.Muted })
     end
-
     self.ActiveTab = tab
     tab.Page.Visible = true
     Tween(tab.Button, 0.15, { BackgroundColor3 = Theme.Accent })
     Tween(tab.Title, 0.15, { TextColor3 = Color3.fromRGB(255, 255, 255) })
 end
 
-function WindowClass:ToggleVisible()
-    self.Visible = not self.Visible
-    self.Root.Visible = self.Visible
+--==================================================================
+-- PENCERE KONTROLLERİ (— ▢ ✕) + KÜÇÜLTME + KAPATMA + TEMİZLİK
+--==================================================================
+
+local function AddWindowControls(self)
+    local topbar = self.Topbar
+    local root = self.Root
+
+    -- Küçült butonu (—)
+    local minBtn = Create("TextButton", {
+        Name = "Minimize",
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(1, -96, 0.5, -12),
+        BackgroundTransparency = 1,
+        Text = "—",
+        TextColor3 = Theme.Muted,
+        TextSize = 18,
+        Font = FontBold,
+        AutoButtonColor = false,
+        Parent = topbar
+    })
+
+    -- Büyüt butonu (▢)
+    local maxBtn = Create("TextButton", {
+        Name = "Maximize",
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(1, -66, 0.5, -12),
+        BackgroundTransparency = 1,
+        Text = "▢",
+        TextColor3 = Theme.Muted,
+        TextSize = 16,
+        Font = FontBold,
+        AutoButtonColor = false,
+        Parent = topbar
+    })
+
+    -- Kapat butonu (✕)
+    local closeBtn = Create("TextButton", {
+        Name = "Close",
+        Size = UDim2.new(0, 24, 0, 24),
+        Position = UDim2.new(1, -36, 0.5, -12),
+        BackgroundTransparency = 1,
+        Text = "✕",
+        TextColor3 = Theme.Muted,
+        TextSize = 16,
+        Font = FontBold,
+        AutoButtonColor = false,
+        Parent = topbar
+    })
+
+    -- Hover efektleri
+    local function hover(btn)
+        btn.MouseEnter:Connect(function()
+            Tween(btn, 0.12, { TextColor3 = Theme.Text })
+        end)
+        btn.MouseLeave:Connect(function()
+            Tween(btn, 0.12, { TextColor3 = Theme.Muted })
+        end)
+    end
+    hover(minBtn); hover(maxBtn); hover(closeBtn)
+
+    -- Küçültme durumu
+    local minimized = false
+    local miniButton
+
+    -- Küçük açma butonu oluştur
+    local function createMiniButton()
+        if miniButton and miniButton.Parent then return end
+        miniButton = Create("TextButton", {
+            Name = "LegitbotMiniButton",
+            Size = UDim2.new(0, 44, 0, 44),
+            Position = UDim2.new(0, 20, 0.5, -22),
+            BackgroundColor3 = Theme.Accent,
+            BorderSizePixel = 0,
+            Text = "L",
+            TextColor3 = Color3.fromRGB(255, 255, 255),
+            TextSize = 18,
+            Font = FontBold,
+            AutoButtonColor = false,
+            Parent = self.ScreenGui
+        })
+        Corner(miniButton, 10)
+        Stroke(miniButton, Theme.Stroke, 1, 0)
+
+        -- Sürükleme
+        local dragging = false
+        local dragStart, startPos
+        miniButton.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = true
+                dragStart = input.Position
+                startPos = miniButton.Position
+            end
+        end)
+        UserInputService.InputChanged:Connect(function(input)
+            if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+                local delta = input.Position - dragStart
+                miniButton.Position = UDim2.new(
+                    startPos.X.Scale, startPos.X.Offset + delta.X,
+                    startPos.Y.Scale, startPos.Y.Offset + delta.Y
+                )
+            end
+        end)
+        UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = false
+            end
+        end)
+
+        -- Tıklayınca geri aç
+        miniButton.MouseButton1Click:Connect(function()
+            minimized = false
+            self.Root.Visible = true
+            self.Root.Size = UDim2.new(0, 860, 0, 0)
+            Tween(self.Root, 0.35, { Size = UDim2.new(0, 860, 0, 520) })
+            Tween(self.Root, 0.25, { BackgroundTransparency = 0 })
+            if miniButton then
+                miniButton:Destroy()
+                miniButton = nil
+            end
+        end)
+    end
+
+    -- Küçültme işlemi
+    minBtn.MouseButton1Click:Connect(function()
+        if minimized then return end
+        minimized = true
+        Tween(self.Root, 0.25, { Size = UDim2.new(0, 860, 0, 0) })
+        Tween(self.Root, 0.25, { BackgroundTransparency = 1 })
+        task.delay(0.3, function()
+            if minimized then
+                self.Root.Visible = false
+                createMiniButton()
+            end
+        end)
+    end)
+
+    -- Büyütme / eski boyuta dönme
+    local maximized = false
+    maxBtn.MouseButton1Click:Connect(function()
+        maximized = not maximized
+        if maximized then
+            Tween(self.Root, 0.25, { Size = UDim2.new(0, 1000, 0, 620) })
+            self.Root.Position = UDim2.new(0.5, -500, 0.5, -310)
+            maxBtn.Text = "▣"
+        else
+            Tween(self.Root, 0.25, { Size = UDim2.new(0, 860, 0, 520) })
+            self.Root.Position = UDim2.new(0.5, -430, 0.5, -260)
+            maxBtn.Text = "▢"
+        end
+    end)
+
+    -- Kapatma + eski GUI temizliği
+    closeBtn.MouseButton1Click:Connect(function()
+        -- Küçük butonu da kaldır
+        if miniButton then
+            miniButton:Destroy()
+            miniButton = nil
+        end
+        -- Kapatma animasyonu
+        Tween(self.Root, 0.25, { Size = UDim2.new(0, 860, 0, 0) })
+        Tween(self.Root, 0.25, { BackgroundTransparency = 1 })
+        task.delay(0.3, function()
+            -- Eski GUI'leri temizle (aynı isimli ScreenGui'ler)
+            for _, gui in ipairs(CoreGui:GetChildren()) do
+                if gui.Name == "LegitbotUI" and gui ~= self.ScreenGui then
+                    gui:Destroy()
+                end
+            end
+            -- Kendini kapat
+            if self.ScreenGui then
+                self.ScreenGui:Destroy()
+            end
+        end)
+    end)
 end
 
 --==================================================================
--- CREATE WINDOW (Rayfield uyumlu)
+-- CREATE WINDOW
 --==================================================================
 
 function LegitbotUI:CreateWindow(settings)
     settings = settings or {}
+
+    -- Eski GUI temizliği (aynı isimli varsa kaldır)
+    for _, gui in ipairs(CoreGui:GetChildren()) do
+        if gui.Name == "LegitbotUI" then
+            gui:Destroy()
+        end
+    end
+
     local screenGui = Create("ScreenGui", {
         Name = "LegitbotUI",
         ResetOnSpawn = false,
@@ -1135,7 +1242,6 @@ function LegitbotUI:CreateWindow(settings)
     Corner(root, 12)
     Stroke(root, Theme.Stroke, 1, 0)
 
-    -- Üst bar
     local topbar = Create("Frame", {
         Name = "Topbar",
         Size = UDim2.new(1, 0, 0, 54),
@@ -1145,7 +1251,7 @@ function LegitbotUI:CreateWindow(settings)
     })
     Corner(topbar, 12)
 
-    local topbarTitle = Create("TextLabel", {
+    Create("TextLabel", {
         Size = UDim2.new(0, 160, 0, 20),
         Position = UDim2.new(0, 16, 0, 10),
         BackgroundTransparency = 1,
@@ -1164,44 +1270,13 @@ function LegitbotUI:CreateWindow(settings)
         BackgroundTransparency = 1,
         Parent = topbar
     })
-    local tabLayout = Create("UIListLayout", {
+    Create("UIListLayout", {
         SortOrder = Enum.SortOrder.LayoutOrder,
         FillDirection = Enum.FillDirection.Horizontal,
         Padding = UDim.new(0, 8),
         Parent = tabBar
     })
 
-    -- Sağ üst ikonlar
-    local gearBtn = Create("TextButton", {
-        Size = UDim2.new(0, 28, 0, 28),
-        Position = UDim2.new(1, -68, 0.5, -14),
-        BackgroundTransparency = 1,
-        Text = "⚙",
-        TextColor3 = Theme.Muted,
-        TextSize = 20,
-        Font = FontRegular,
-        AutoButtonColor = false,
-        Parent = topbar
-    })
-
-    local searchBtn = Create("TextButton", {
-        Size = UDim2.new(0, 28, 0, 28),
-        Position = UDim2.new(1, -36, 0.5, -14),
-        BackgroundTransparency = 1,
-        Text = "🔍",
-        TextColor3 = Theme.Muted,
-        TextSize = 16,
-        Font = FontRegular,
-        AutoButtonColor = false,
-        Parent = topbar
-    })
-
-    gearBtn.MouseEnter:Connect(function() Tween(gearBtn, 0.12, { TextColor3 = Theme.Text }) end)
-    gearBtn.MouseLeave:Connect(function() Tween(gearBtn, 0.12, { TextColor3 = Theme.Muted }) end)
-    searchBtn.MouseEnter:Connect(function() Tween(searchBtn, 0.12, { TextColor3 = Theme.Text }) end)
-    searchBtn.MouseLeave:Connect(function() Tween(searchBtn, 0.12, { TextColor3 = Theme.Muted }) end)
-
-    -- İçerik alanı (iki panel)
     local content = Create("Frame", {
         Name = "Content",
         Size = UDim2.new(1, -24, 1, -70),
@@ -1253,9 +1328,9 @@ function LegitbotUI:CreateWindow(settings)
         Parent = rightPanel
     })
 
-    -- Sağ panel için başlık + hitbox listesi + karakter kutusu + slider/toggle
+    -- Sağ panel (Hitbox Selection)
     local function buildRightPanel()
-        local header = Create("TextLabel", {
+        Create("TextLabel", {
             Size = UDim2.new(1, -20, 0, 22),
             Position = UDim2.new(0, 10, 0, 10),
             BackgroundTransparency = 1,
@@ -1266,8 +1341,7 @@ function LegitbotUI:CreateWindow(settings)
             TextXAlignment = Enum.TextXAlignment.Left,
             Parent = rightPanel
         })
-
-        local order = Create("TextLabel", {
+        Create("TextLabel", {
             Size = UDim2.new(1, -20, 0, 16),
             Position = UDim2.new(0, 10, 0, 34),
             BackgroundTransparency = 1,
@@ -1278,7 +1352,6 @@ function LegitbotUI:CreateWindow(settings)
             TextXAlignment = Enum.TextXAlignment.Left,
             Parent = rightPanel
         })
-
         local listItems = {
             { name = "Ignore", color = Theme.DotBlue },
             { name = "Fourth", color = Theme.DotBlue },
@@ -1286,19 +1359,16 @@ function LegitbotUI:CreateWindow(settings)
             { name = "Second", color = Theme.DotYellow },
             { name = "First", color = Theme.DotRed }
         }
-
         local y = 56
         for _, item in ipairs(listItems) do
-            local dot = Create("Frame", {
+            Create("Frame", {
                 Size = UDim2.new(0, 8, 0, 8),
                 Position = UDim2.new(0, 14, 0, y + 4),
                 BackgroundColor3 = item.color,
                 BorderSizePixel = 0,
                 Parent = rightPanel
             })
-            Corner(dot, 4)
-
-            local lbl = Create("TextLabel", {
+            Create("TextLabel", {
                 Size = UDim2.new(0, 120, 0, 16),
                 Position = UDim2.new(0, 28, 0, y),
                 BackgroundTransparency = 1,
@@ -1311,8 +1381,6 @@ function LegitbotUI:CreateWindow(settings)
             })
             y = y + 18
         end
-
-        -- Karakter placeholder
         local charBox = Create("Frame", {
             Size = UDim2.new(0, 150, 0, 180),
             Position = UDim2.new(0.5, -75, 0, 56),
@@ -1322,8 +1390,7 @@ function LegitbotUI:CreateWindow(settings)
         })
         Corner(charBox, 8)
         Stroke(charBox, Theme.Stroke, 1, 0)
-
-        local charLabel = Create("TextLabel", {
+        Create("TextLabel", {
             Size = UDim2.new(1, 0, 1, 0),
             BackgroundTransparency = 1,
             Text = "[Karakter Silueti]",
@@ -1332,9 +1399,7 @@ function LegitbotUI:CreateWindow(settings)
             Font = FontRegular,
             Parent = charBox
         })
-
-        -- Slider/toggle'ları sağ panele ekle
-        local listLayout = Create("UIListLayout", {
+        Create("UIListLayout", {
             SortOrder = Enum.SortOrder.LayoutOrder,
             Padding = UDim.new(0, 6),
             Parent = rightScroller
@@ -1349,7 +1414,6 @@ function LegitbotUI:CreateWindow(settings)
             Flag = "HitboxAdvanceMultiplier",
             Callback = function(v) end
         })
-
         CreateSlider(rightScroller, {
             Name = "Min Damage",
             Range = {0, 100},
@@ -1358,7 +1422,6 @@ function LegitbotUI:CreateWindow(settings)
             Flag = "MinDamage",
             Callback = function(v) end
         })
-
         CreateToggle(rightScroller, {
             Name = "Nearest To Crosshair",
             CurrentValue = true,
@@ -1366,13 +1429,11 @@ function LegitbotUI:CreateWindow(settings)
             Callback = function(v) end
         })
     end
-
     buildRightPanel()
 
-    -- Sürükleme
+    -- Sürükleme (topbar üzerinden)
     local dragging = false
     local dragStart, startPos
-
     topbar.InputBegan:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = true
@@ -1380,7 +1441,6 @@ function LegitbotUI:CreateWindow(settings)
             startPos = root.Position
         end
     end)
-
     UserInputService.InputChanged:Connect(function(input)
         if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
             local delta = input.Position - dragStart
@@ -1390,7 +1450,6 @@ function LegitbotUI:CreateWindow(settings)
             )
         end
     end)
-
     UserInputService.InputEnded:Connect(function(input)
         if input.UserInputType == Enum.UserInputType.MouseButton1 then
             dragging = false
@@ -1411,7 +1470,10 @@ function LegitbotUI:CreateWindow(settings)
         Settings = settings
     }, WindowClass)
 
-    -- İlk açılış animasyonu
+    -- Pencere kontrollerini ekle
+    AddWindowControls(window)
+
+    -- Açılış animasyonu
     root.Size = UDim2.new(0, 860, 0, 0)
     Tween(root, 0.4, { Size = UDim2.new(0, 860, 0, 520) })
 
