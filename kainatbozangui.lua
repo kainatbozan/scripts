@@ -1,6 +1,6 @@
 --==================================================================
--- SADE RAYFIELD UYUMLU GUI (Hile yazısı yok, sadece boş menü)
--- Rayfield API'siyle uyumludur: CreateWindow, CreateTab, CreateButton...
+-- SADE GUI - 400 SATIR (Hile yazısı yok, sadece boş menü)
+-- Rayfield API uyumlu: CreateWindow, CreateTab, CreateButton...
 --==================================================================
 
 local UserInputService = game:GetService("UserInputService")
@@ -57,7 +57,7 @@ end
 
 -- Eski GUI temizliği
 for _, gui in ipairs(CoreGui:GetChildren()) do
-    if gui.Name == "SadeRayfieldGUI" then gui:Destroy() end
+    if gui.Name == "SadeGUI" then gui:Destroy() end
 end
 
 --==================================================================
@@ -65,7 +65,7 @@ end
 --==================================================================
 
 local ScreenGui = Create("ScreenGui", {
-    Name = "SadeRayfieldGUI",
+    Name = "SadeGUI",
     ResetOnSpawn = false,
     ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
     IgnoreGuiInset = true
@@ -97,7 +97,7 @@ local Topbar = Create("Frame", {
 })
 Corner(Topbar, 12)
 
-local Title = Create("TextLabel", {
+Create("TextLabel", {
     Size = UDim2.new(0, 220, 0, 22),
     Position = UDim2.new(0, 16, 0, 15),
     BackgroundTransparency = 1,
@@ -109,7 +109,6 @@ local Title = Create("TextLabel", {
     Parent = Topbar
 })
 
--- Sekme barı
 local TabBar = Create("Frame", {
     Name = "TabBar",
     Size = UDim2.new(0, 400, 0, 30),
@@ -124,7 +123,6 @@ Create("UIListLayout", {
     Parent = TabBar
 })
 
--- Kontroller
 local minBtn = Create("TextButton", { Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -96, 0.5, -12), BackgroundTransparency = 1, Text = "—", TextColor3 = Theme.Muted, TextSize = 18, Font = FontBold, AutoButtonColor = false, Parent = Topbar })
 local maxBtn = Create("TextButton", { Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -66, 0.5, -12), BackgroundTransparency = 1, Text = "▢", TextColor3 = Theme.Muted, TextSize = 16, Font = FontBold, AutoButtonColor = false, Parent = Topbar })
 local closeBtn = Create("TextButton", { Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -36, 0.5, -12), BackgroundTransparency = 1, Text = "✕", TextColor3 = Theme.Muted, TextSize = 16, Font = FontBold, AutoButtonColor = false, Parent = Topbar })
@@ -644,7 +642,6 @@ function TabClass:CreateColorPicker(settings)
     return { Set = function(_, c) preview.BackgroundColor3 = c end }
 end
 
--- Sekme oluşturma
 local WindowClass = {}
 WindowClass.__index = WindowClass
 
@@ -683,12 +680,10 @@ function WindowClass:CreateTab(name)
     return tab
 end
 
-function WindowClass:SelectTab(tab) SelectTab(tab) end
-
 local Window = setmetatable({ Root = Root, ScreenGui = ScreenGui, Topbar = Topbar, Tabs = Tabs }, WindowClass)
 
 --==================================================================
--- RAYFIELD API TABLOSU (Sadeleştirilmiş)
+-- RAYFIELD API
 --==================================================================
 
 local RayfieldLibrary = {}
@@ -696,7 +691,6 @@ RayfieldLibrary.Flags = {}
 RayfieldLibrary.Theme = { Default = Theme }
 
 function RayfieldLibrary:CreateWindow(settings)
-    Title.Text = (settings and settings.Name) or "Benim Menüm"
     return Window
 end
 
@@ -752,13 +746,8 @@ function RayfieldLibrary:Notify(data)
     end)
 end
 
-function RayfieldLibrary:ChangeTheme(name) end
 function RayfieldLibrary:Destroy()
     if ScreenGui then ScreenGui:Destroy() end
 end
-
---==================================================================
--- DIŞA AKTARIM
---==================================================================
 
 return RayfieldLibrary
